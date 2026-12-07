@@ -1,0 +1,15 @@
+# Maven build output & packaging artifacts
+target/
+dist/
+
+# Compiled Java classes & logs
+*.class
+*.log
+
+# IDE configuration files
+.vscode/
+.idea/
+*.iml
+
+# Local runtime/test storage data
+cold_storage_data.csv
