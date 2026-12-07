@@ -56,7 +56,7 @@ dist\BanglaColdStorageManager\BanglaColdStorageManager.exe
 
 ---
 
-## 3. OOP Lab Defense Guide (4 Pillars Breakdown)
+## 3. OOP Guide (4 Pillars Breakdown)
 
 | OOP Pillar | Where It Is Implemented | How to Explain It |
 |---|---|---|
