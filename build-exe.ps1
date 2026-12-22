@@ -1,64 +1,76 @@
-# Builds a standalone Windows .exe app-image inside dist\ using Maven + jpackage
+# Builds the standalone Windows installer (or portable app-image if WiX is missing):
+#   dist\HimagarManager-1.0.exe  (with WiX Toolset)
+#   dist\HimagarManager\HimagarManager.exe  (fallback app-image without WiX)
+# Needs: JDK 17+ (for jpackage) and Maven on PATH.
+
 $ErrorActionPreference = "Stop"
+Set-Location $PSScriptRoot
 
-Write-Host "=== Bangla Cold Storage Manager - Windows EXE Builder ===" -ForegroundColor Cyan
+Write-Host "=== Himagar Cold Storage Manager - Windows EXE Builder ===" -ForegroundColor Cyan
 
-# 1. Verify Maven and jpackage are available
 if (-not (Get-Command mvn -ErrorAction SilentlyContinue)) {
-    Write-Error "Maven (mvn) was not found on PATH. Please install Maven and add its bin folder to PATH."
+    throw "Maven (mvn) was not found on PATH. Please install Maven and add its bin folder to PATH."
 }
 if (-not (Get-Command jpackage -ErrorAction SilentlyContinue)) {
-    Write-Error "jpackage was not found on PATH. Please install JDK 17+ and ensure its bin folder is on PATH."
+    throw "jpackage was not found on PATH. Please install JDK 17+ and ensure its bin folder is on PATH."
 }
 
-# 2. Compile, test, and build the runnable Fat JAR
-Write-Host "[1/3] Building runnable Fat JAR with Maven..." -ForegroundColor Yellow
-mvn clean package
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Maven build failed."
+# Detect WiX Toolset v3.14 if it is installed but not on PATH
+$wixBin = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
+if (-not (Get-Command candle -ErrorAction SilentlyContinue) -and (Test-Path $wixBin)) {
+    $env:PATH = "$wixBin;$env:PATH"
+}
+$hasWix = (Get-Command candle -ErrorAction SilentlyContinue) -and (Get-Command light -ErrorAction SilentlyContinue)
+
+Write-Host "1/3  Building the Fat JAR with Maven..." -ForegroundColor Yellow
+mvn -q clean package
+if ($LASTEXITCODE -ne 0) { throw "Maven build failed." }
+
+if (-not (Test-Path "target\HimagarManager.jar")) {
+    throw "Expected Fat JAR not found at target\HimagarManager.jar"
 }
 
-$jarName = "bangla-cold-storage-manager-1.0.0.jar"
-$jarPath = Join-Path "target" $jarName
-if (-not (Test-Path $jarPath)) {
-    Write-Error "Expected Fat JAR not found at $jarPath"
-}
-
-# 3. Stage only the Fat JAR into a clean input folder for jpackage
-$inputDir = "target\jpackage-input"
-if (Test-Path $inputDir) {
-    Remove-Item -Recurse -Force $inputDir
-}
-New-Item -ItemType Directory -Path $inputDir | Out-Null
-Copy-Item $jarPath -Destination $inputDir
-
-# 4. Clean previous output in dist\
-$appName = "BanglaColdStorageManager"
-$appDest = Join-Path "dist" $appName
-if (Test-Path $appDest) {
-    Write-Host "[2/3] Removing previous build at $appDest..." -ForegroundColor Yellow
-    Remove-Item -Recurse -Force $appDest
-}
+Write-Host "2/3  Preparing input folder..." -ForegroundColor Yellow
+if (Test-Path "build-input") { Remove-Item "build-input" -Recurse -Force }
+New-Item -ItemType Directory -Path "build-input" -Force | Out-Null
+Copy-Item "target\HimagarManager.jar" "build-input\" -Force
 if (-not (Test-Path "dist")) {
     New-Item -ItemType Directory -Path "dist" | Out-Null
 }
 
-# 5. Run jpackage to create the standalone Windows app-image
-Write-Host "[3/3] Packaging standalone Windows .exe with jpackage..." -ForegroundColor Yellow
-jpackage `
-    --type app-image `
-    --name $appName `
-    --app-version "1.0.0" `
-    --vendor "Bangla Cold Storage" `
-    --input $inputDir `
-    --main-jar $jarName `
-    --main-class "com.coldstorage.ui.ColdStorageGUI" `
-    --dest "dist"
-
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "jpackage failed."
+Write-Host "3/3  Running jpackage..." -ForegroundColor Yellow
+$jpackageArgs = @(
+    "--name", "HimagarManager",
+    "--app-version", "1.0",
+    "--vendor", "Himagar Cold Storage",
+    "--description", "Himagar Cold Storage Manager",
+    "--input", "build-input",
+    "--main-jar", "HimagarManager.jar",
+    "--main-class", "com.himagar.ui.HimagarApp",
+    "--dest", "dist"
+)
+if (Test-Path "icon.ico") {
+    $jpackageArgs += @("--icon", "icon.ico")
 }
 
+if ($hasWix) {
+    if (Test-Path "dist\HimagarManager-1.0.exe") { Remove-Item "dist\HimagarManager-1.0.exe" -Force }
+    $jpackageArgs = @("--type", "exe", "--win-dir-chooser", "--win-menu", "--win-shortcut") + $jpackageArgs
+} else {
+    Write-Host "WiX Toolset not found; building portable app-image instead." -ForegroundColor Yellow
+    if (Test-Path "dist\HimagarManager") { Remove-Item "dist\HimagarManager" -Recurse -Force }
+    $jpackageArgs = @("--type", "app-image") + $jpackageArgs
+}
+
+jpackage @jpackageArgs
+$exitCode = $LASTEXITCODE
+Remove-Item "build-input" -Recurse -Force
+if ($exitCode -ne 0) { throw "jpackage failed." }
+
 Write-Host ""
-Write-Host "Build successful!" -ForegroundColor Green
-Write-Host "Executable created at: dist\$appName\$appName.exe" -ForegroundColor Green
+if ($hasWix) {
+    Write-Host "Done! Windows installer created at: dist\HimagarManager-1.0.exe" -ForegroundColor Green
+} else {
+    Write-Host "Done! Run: dist\HimagarManager\HimagarManager.exe" -ForegroundColor Green
+    Write-Host "To share it, zip the whole dist\HimagarManager folder." -ForegroundColor Green
+}

@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Himagar - Cold Storage Manager</title>
+<meta name="description" content="Manage farmers' crops in a cold storage: check-in, rent in BDT, search and check-out receipts.">
+<meta name="theme-color" content="#1f6f4a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Himagar">
+<style>
+  :root {
+    --bg: #f3f5f4; --card: #ffffff; --text: #1d2521; --muted: #64706a;
+    --line: #dfe5e2; --accent: #1f6f4a; --accent-soft: #e3f1ea; --danger: #b3382c;
+    --input: #ffffff; --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  }
+  [data-theme="dark"] {
+    --bg: #131816; --card: #1c2320; --text: #e7ece9; --muted: #96a39c;
+    --line: #2c3632; --accent: #4cc38a; --accent-soft: #1f3a2e; --danger: #ef6b5e;
+    --input: #151b18; --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Bengali", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 16px; }
+  .brand { flex: 1 1 260px; }
+  .brand h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .cap { flex: 1 1 240px; max-width: 360px; }
+  .cap .lbl { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 4px 0; }
+  .bar > div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .bar.warn > div { background: #d9822b; } .bar.full > div { background: var(--danger); }
+  .hbtns { display: flex; gap: 8px; }
+  html[lang="bn"] body { font-size: 16px; }
+  html[lang="bn"] label, html[lang="bn"] .cap .lbl, html[lang="bn"] .seg button, html[lang="bn"] footer { font-size: 14px; }
+  html[lang="bn"] th { font-size: 13px; letter-spacing: 0; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); padding: 9px 14px; min-height: 40px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  [data-theme="dark"] button.primary { color: #0d1a14; }
+  button.danger { color: var(--danger); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 12px; font-size: 16px; }
+  .nextid { display: inline-block; background: var(--accent-soft); color: var(--accent); font-weight: 700; padding: 4px 10px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, select {
+    width: 100%; font: inherit; color: var(--text); background: var(--input);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 42px;
+  }
+  input:disabled { opacity: .5; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg button { font-size: 13px; padding: 8px; }
+  .seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .rentpreview { font-size: 13px; color: var(--muted); margin-top: 10px; min-height: 20px; }
+  .err { color: var(--danger); font-size: 13px; margin-top: 8px; min-height: 18px; }
+  #storeBtn { width: 100%; margin-top: 12px; }
+  #addCropBtn { width: 100%; margin-top: 10px; }
+  .sub { font-size: 14px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+  .pending { list-style: none; margin: 10px 0 0; padding: 0; }
+  .pending li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px;
+    border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .pending li button { min-height: 30px; padding: 2px 10px; color: var(--danger); }
+  .footbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .note { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .prow { display: grid; grid-template-columns: 1fr 110px 40px; gap: 6px; margin-bottom: 6px; }
+  .prow input { min-height: 38px; padding: 6px 10px; }
+  .prow button { min-height: 38px; padding: 0; color: var(--danger); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .toolbar input { flex: 1 1 220px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--accent-soft); }
+  tbody tr.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .tablewrap { overflow-x: auto; }
+  .empty { text-align: center; color: var(--muted); padding: 32px 8px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; }
+  .foot b { font-variant-numeric: tabular-nums; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  /* cards instead of table on phones */
+  .cards { display: none; }
+  .lot { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .lot.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .lot .top { display: flex; justify-content: space-between; font-weight: 600; }
+  .lot .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .lot .row { display: flex; justify-content: space-between; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  dialog { border: none; border-radius: 16px; padding: 0; background: var(--card); color: var(--text); width: min(420px, 94vw); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg { padding: 20px; }
+  .dlg h3 { margin: 0 0 8px; }
+  html[lang="bn"] .receipt { font-family: inherit; font-size: 14px; }
+  .receipt { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; background: var(--bg); border-radius: 10px; padding: 14px; white-space: pre-wrap; }
+  .dlg .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(120px);
+    background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 10px; transition: transform .25s, opacity .25s; z-index: 10; max-width: 90vw; opacity: 0; visibility: hidden; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin: 20px 0 8px; }
+  footer a { color: var(--accent); }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+    .tablewrap { display: none; } .cards { display: block; }
+    .cap { max-width: none; }
+  }
+  @media print {
+    body * { visibility: hidden; }
+    #receiptText, #receiptText * { visibility: visible; }
+    #receiptText { position: absolute; left: 0; top: 0; background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>🥔 <span data-i18n="title">Himagar Cold Storage Manager</span></h1>
+      <p data-i18n="subtitle">Farmer crop inventory &amp; rent system (BDT)</p>
+    </div>
+    <div class="cap">
+      <div class="lbl"><span data-i18n="storageUsed">Storage used</span><span id="capPct">0%</span></div>
+      <div class="bar" id="capBar"><div style="width:0"></div></div>
+      <div class="lbl"><span id="capText">0 / 10,000 kg</span><span id="capFree"></span></div>
+    </div>
+    <div class="hbtns"><button id="pricesBtn" data-i18n="prices">Price List</button><button id="langBtn" lang="bn">বাংলা</button><button id="themeBtn" aria-label="Toggle dark mode">🌙 Dark</button></div>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="ciTitle">
+      <h2 id="ciTitle" data-i18n="checkIn">Farmer Check-In</h2>
+      <div class="nextid"><span data-i18n="nextId">Next Lot ID:</span> <span id="nextId">B-101</span></div>
+      <form id="form" novalidate>
+        <label for="farmer" data-i18n="farmerName">Farmer name</label>
+        <input id="farmer" autocomplete="off">
+        <label for="phone" data-i18n="phone">Phone</label>
+        <input id="phone" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="off">
+        <h3 class="sub" data-i18n="cropsTitle">Crops of this farmer</h3>
+        <label data-i18n="cropType">Crop type</label>
+        <div class="seg" role="radiogroup">
+          <button type="button" class="on" data-type="POTATO" role="radio" aria-checked="true" data-i18n="potatoBtn">Potato · 6.00/kg</button>
+          <button type="button" data-type="VEGETABLE" role="radio" aria-checked="false" data-i18n="otherBtn">Other · 7.50/kg</button>
+        </div>
+        <label for="crop" data-i18n="cropName">Crop name</label>
+        <input id="crop" data-i18n-ph="cropHint" placeholder="Onion, Carrot, Tomato…" disabled autocomplete="off">
+        <label for="rate" data-i18n="rate">Rate (BDT/kg)</label>
+        <input id="rate" inputmode="decimal" autocomplete="off">
+        <label for="weight" data-i18n="weight">Weight (kg)</label>
+        <input id="weight" inputmode="decimal" data-i18n-ph="weightHint" placeholder="e.g. 500" autocomplete="off">
+        <div class="rentpreview" id="preview"></div>
+        <button type="button" id="addCropBtn" data-i18n="addCrop">+ Add Crop</button>
+        <ul class="pending" id="pending"></ul>
+        <div class="rentpreview" id="summary"></div>
+        <div class="err" id="err" role="alert"></div>
+        <button type="submit" class="primary" id="storeBtn" data-i18n="storeAll">Store All Crops</button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="invTitle">
+      <h2 id="invTitle" data-i18n="inventory">Stored Inventory</h2>
+      <div class="toolbar">
+        <input id="search" type="search" data-i18n-ph="searchHint" placeholder="Search farmer, lot ID, phone or crop">
+        <button id="exportBtn" data-i18n-title="csvTitle" title="Download all lots as a CSV file">⬇ CSV</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-i18n="colId">Lot ID</th><th data-i18n="colCrop">Crop</th><th data-i18n="colFarmer">Farmer</th><th data-i18n="colPhone">Phone</th>
+            <th class="num" data-i18n="colWeight">Weight (kg)</th><th class="num" data-i18n="colSacks">Sacks</th><th class="num" data-i18n="colRate">Rate</th><th class="num" data-i18n="colRent">Rent (BDT)</th><th data-i18n="colDate">Stored on</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div class="foot">
+        <span><span data-i18n="lots">Lots:</span> <b id="lotCount">0</b> &nbsp;|&nbsp; <span data-i18n="rentDue">Total rent due:</span> <b id="rentDue">0.00</b></span>
+        <span class="footbtns">
+          <button id="checkoutFarmerBtn" data-i18n="checkoutFarmer">Check-Out All of This Farmer</button>
+          <button id="checkoutBtn" class="primary" data-i18n="checkout">Check-Out Selected Lot</button>
+        </span>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span data-i18n="savedHere">Data is saved in this browser only.</span> &nbsp;·&nbsp;
+    <span data-i18n="madeBy">Made by</span> <a href="https://github.com/kashab04" target="_blank" rel="noopener">Kashab Saha</a> &nbsp;·&nbsp;
+    <a href="https://github.com/kashab04/himagar-cold-storage-manager" target="_blank" rel="noopener" data-i18n="source">Source code</a>
+  </footer>
+</div>
+
+<dialog id="confirmDlg">
+  <div class="dlg">
+    <h3 data-i18n="confirmTitle">Confirm check-out</h3>
+    <p id="confirmText"></p>
+    <div class="actions">
+      <button id="confirmNo" data-i18n="cancel">Cancel</button>
+      <button id="confirmYes" class="primary" data-i18n="checkOutBtn">Check out</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="pricesDlg">
+  <div class="dlg">
+    <h3 data-i18n="pricesTitle">Price List</h3>
+    <p class="note" data-i18n="pricesNote">Crops not in this list use the "Other crops" rate.</p>
+    <div id="priceRows"></div>
+    <div class="err" id="priceErr" role="alert"></div>
+    <div class="actions">
+      <button id="priceAdd" data-i18n="pricesAdd">+ Add Crop</button>
+      <button id="priceCancel" data-i18n="cancel">Cancel</button>
+      <button id="priceSave" class="primary" data-i18n="save">Save</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="receiptDlg">
+  <div class="dlg">
+    <h3 data-i18n="receiptTitle">Check-Out Receipt</h3>
+    <div class="receipt" id="receiptText"></div>
+    <div class="actions">
+      <button id="printBtn" data-i18n="print">🖨 Print</button>
+      <button id="receiptClose" class="primary" data-i18n="done">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- model (same rules as the Java version) ----------
+  const CAPACITY_KG = 10000;
+  const KG_PER_SACK = 50;
+  const RATES = { POTATO: 6.00, VEGETABLE: 7.50 };
+  const STORE_KEY = 'himagar.lots.v1';
+  const THEME_KEY = 'himagar.theme';
+  const LANG_KEY = 'himagar.lang';
+  const PRICE_KEY = 'himagar.prices';
+  const POTATO = 'Potato (Alu)', OTHER = 'Other crops';
+
+  // price list: crop name -> BDT per kg. A crop not in the list uses the OTHER price.
+  let prices = { [POTATO]: 6.00, [OTHER]: 7.50, Onion: 7.50, Carrot: 7.50, Tomato: 7.50 };
+  try { const p = JSON.parse(localStorage.getItem(PRICE_KEY)); if (p && p[POTATO] > 0 && p[OTHER] > 0) prices = p; } catch (e) {}
+  const findName = name => Object.keys(prices).find(k => k.toLowerCase() === name.trim().toLowerCase());
+  const priceFor = (type, crop) => type === 'POTATO' ? prices[POTATO] : prices[findName(crop || '')] ?? prices[OTHER];
+
+  // ---------- words in English and Bangla ----------
+  const I18N = {
+    en: {
+      title: 'Himagar Cold Storage Manager', subtitle: 'Farmer crop inventory & rent system (BDT)',
+      storageUsed: 'Storage used', checkIn: 'Farmer Check-In', nextId: 'Next Lot ID:', cropType: 'Crop type',
+      potatoBtn: 'Potato (Alu)', otherBtn: 'Other crop', rate: 'Rate (BDT/kg)', colRate: 'Rate', prices: 'Price List',
+      pricesTitle: 'Price List', pricesNote: 'Crops not in this list use the "Other crops" rate.', pricesAdd: '+ Add Crop', save: 'Save',
+      otherCrops: 'Other crops', errRate: 'Please enter the rate as a number, for example 7.50', errRatePos: 'Rate must be more than 0 BDT/kg.', cropName: 'Crop name', cropHint: 'Onion, Carrot, Tomato…',
+      farmerName: 'Farmer name', phone: 'Phone', weight: 'Weight (kg)', weightHint: 'e.g. 500', storeAll: 'Store All Crops', cropsTitle: 'Crops of this farmer', addCrop: '+ Add Crop', remove: 'Remove',
+      summary: '{0} crop(s) · {1} · rent {2}', noCrops: 'No crops added yet. Fill in a crop and press Add.', errNoCrops: 'Add at least one crop first.',
+      storedMany: 'Stored {0} crop(s) for {1} — {2}', checkoutFarmer: 'Check-Out All of This Farmer',
+      confirmFarmer: 'Check out all {0} lot(s) of {1} ({2})? Total rent {3}.', rItems: 'Crops', rTotalWeight: 'TOTAL WEIGHT',
+      inventory: 'Stored Inventory', searchHint: 'Search farmer, lot ID, phone or crop', csvTitle: 'Download all lots as a CSV file',
+      colId: 'Lot ID', colCrop: 'Crop', colFarmer: 'Farmer', colPhone: 'Phone', colWeight: 'Weight (kg)', colSacks: 'Sacks',
+      colRent: 'Rent (BDT)', colDate: 'Stored on', lots: 'Lots:', rentDue: 'Total rent due:', checkout: 'Check-Out Selected Lot',
+      savedHere: 'Data is saved in this browser only.', madeBy: 'Made by', source: 'Source code',
+      confirmTitle: 'Confirm check-out', cancel: 'Cancel', checkOutBtn: 'Check out', receiptTitle: 'Check-Out Receipt',
+      print: '🖨 Print', done: 'Done', dark: '🌙 Dark', light: '☀️ Light', langBtn: 'বাংলা',
+      potato: 'Potato (Alu)', money: '{0} BDT', kg: '{0} kg', free: 'free {0} kg',
+      preview: '≈ {0} sacks · Rent {1}', sacksUnit: 'sacks',
+      errFarmer: 'Farmer name cannot be empty.', errPhoneEmpty: 'Phone number cannot be empty.',
+      errPhone: 'Phone number can contain only digits, +, - and spaces.', errCrop: 'Crop name cannot be empty.',
+      errWeightEmpty: 'Please enter the weight.', errWeightNum: 'Please enter the weight as a number, for example 500 or 250.5',
+      errWeightPos: 'Weight must be more than 0 kg.', errSpace: 'Not enough space. Free: {0} kg, needed: {1} kg.',
+      noMatch: 'No lots match your search.', emptyTable: 'No crops stored yet. Use the check-in form to add one.', emptyCards: 'No crops stored yet.',
+      stored: 'Stored {0} for {1} — Lot {2}, rent {3}', selectFirst: 'First tap a lot in the list to select it.',
+      confirm: 'Check out lot {0} ({1}, {2}) and give it back to the farmer?', nothingExport: 'Nothing to export yet.',
+      saveFail: 'Could not save in this browser — data will be lost on reload.',
+      rHead1: 'HIMAGAR COLD STORAGE', rHead2: 'Check-Out Receipt', rLot: 'Lot ID', rFarmer: 'Farmer', rPhone: 'Phone',
+      rCrop: 'Crop', rStored: 'Stored on', rOut: 'Checked out', rWeight: 'Weight', rSacks: 'Sacks (bosta)', rRate: 'Rate',
+      rTotal: 'TOTAL RENT', rThanks: 'Thank you! Dhonnobad!', perKg: '{0} BDT/kg'
+    },
+    bn: {
+      title: 'হিমাগার কোল্ড স্টোরেজ ম্যানেজার', subtitle: 'কৃষকের ফসল মজুত ও ভাড়ার হিসাব (টাকা)',
+      storageUsed: 'ব্যবহৃত জায়গা', checkIn: 'কৃষকের ফসল জমা', nextId: 'পরের লট আইডি:', cropType: 'ফসলের ধরন',
+      potatoBtn: 'আলু', otherBtn: 'অন্য ফসল', rate: 'দাম (টাকা/কেজি)', colRate: 'দাম', prices: 'দামের তালিকা',
+      pricesTitle: 'দামের তালিকা', pricesNote: 'তালিকায় না থাকা ফসলের দাম "অন্য ফসল"-এর দামে ধরা হয়।', pricesAdd: '+ ফসল যোগ করুন', save: 'সেভ করুন',
+      otherCrops: 'অন্য ফসল', errRate: 'দাম সংখ্যায় লিখুন, যেমন 7.50', errRatePos: 'দাম ০ টাকার বেশি হতে হবে।', cropName: 'ফসলের নাম', cropHint: 'পেঁয়াজ, গাজর, টমেটো…',
+      farmerName: 'কৃষকের নাম', phone: 'ফোন', weight: 'ওজন (কেজি)', weightHint: 'যেমন 500', storeAll: 'সব ফসল জমা রাখুন', cropsTitle: 'এই কৃষকের ফসল', addCrop: '+ ফসল যোগ করুন', remove: 'বাদ দিন',
+      summary: '{0} টি ফসল · {1} · ভাড়া {2}', noCrops: 'এখনো কোনো ফসল যোগ হয়নি। ফসলের তথ্য দিয়ে যোগ করুন চাপুন।', errNoCrops: 'আগে অন্তত একটি ফসল যোগ করুন।',
+      storedMany: '{1}-এর {0} টি ফসল জমা হয়েছে — {2}', checkoutFarmer: 'এই কৃষকের সব লট ফেরত দিন',
+      confirmFarmer: '{1} ({2})-এর সব {0} টি লট ফেরত দেবেন? মোট ভাড়া {3}।', rItems: 'ফসলসমূহ', rTotalWeight: 'মোট ওজন',
+      inventory: 'মজুত তালিকা', searchHint: 'কৃষক, লট আইডি, ফোন বা ফসল খুঁজুন', csvTitle: 'সব লট CSV ফাইলে নামান',
+      colId: 'লট আইডি', colCrop: 'ফসল', colFarmer: 'কৃষক', colPhone: 'ফোন', colWeight: 'ওজন (কেজি)', colSacks: 'বস্তা',
+      colRent: 'ভাড়া (টাকা)', colDate: 'জমার তারিখ', lots: 'লট:', rentDue: 'মোট বকেয়া ভাড়া:', checkout: 'নির্বাচিত লট ফেরত দিন',
+      savedHere: 'ডেটা শুধু এই ব্রাউজারে সেভ থাকে।', madeBy: 'তৈরি করেছেন', source: 'সোর্স কোড',
+      confirmTitle: 'ফেরত নিশ্চিত করুন', cancel: 'বাতিল', checkOutBtn: 'ফেরত দিন', receiptTitle: 'ফেরতের রসিদ',
+      print: '🖨 প্রিন্ট', done: 'ঠিক আছে', dark: '🌙 ডার্ক', light: '☀️ লাইট', langBtn: 'English',
+      potato: 'আলু', money: '{0} টাকা', kg: '{0} কেজি', free: 'খালি {0} কেজি',
+      preview: '≈ {0} বস্তা · ভাড়া {1}', sacksUnit: 'বস্তা',
+      errFarmer: 'কৃষকের নাম খালি রাখা যাবে না।', errPhoneEmpty: 'ফোন নম্বর খালি রাখা যাবে না।',
+      errPhone: 'ফোন নম্বরে শুধু সংখ্যা, +, - আর স্পেস থাকতে পারে।', errCrop: 'ফসলের নাম খালি রাখা যাবে না।',
+      errWeightEmpty: 'ওজন লিখুন।', errWeightNum: 'ওজন সংখ্যায় লিখুন, যেমন 500 বা 250.5',
+      errWeightPos: 'ওজন ০ কেজির বেশি হতে হবে।', errSpace: 'যথেষ্ট জায়গা নেই। খালি: {0} কেজি, দরকার: {1} কেজি।',
+      noMatch: 'খোঁজার সাথে কোনো লট মেলেনি।', emptyTable: 'এখনো কোনো ফসল মজুত নেই। বাঁ পাশের ফর্ম দিয়ে যোগ করুন।', emptyCards: 'এখনো কোনো ফসল মজুত নেই।',
+      stored: '{1}-এর {0} জমা হয়েছে — লট {2}, ভাড়া {3}', selectFirst: 'আগে তালিকা থেকে একটি লট বাছাই করুন।',
+      confirm: 'লট {0} ({1}, {2}) কৃষককে ফেরত দেবেন?', nothingExport: 'নামানোর মতো কিছু নেই।',
+      saveFail: 'এই ব্রাউজারে সেভ করা যায়নি — রিলোড করলে ডেটা হারাবে।',
+      rHead1: 'হিমাগার কোল্ড স্টোরেজ', rHead2: 'ফেরতের রসিদ', rLot: 'লট আইডি', rFarmer: 'কৃষক', rPhone: 'ফোন',
+      rCrop: 'ফসল', rStored: 'জমার তারিখ', rOut: 'ফেরতের তারিখ', rWeight: 'ওজন', rSacks: 'বস্তা', rRate: 'হার',
+      rTotal: 'মোট ভাড়া', rThanks: 'ধন্যবাদ!', perKg: 'কেজিপ্রতি {0} টাকা'
+    }
+  };
+  let lang = 'en';
+  try { lang = localStorage.getItem(LANG_KEY) === 'bn' ? 'bn' : 'en'; } catch (e) {}
+  const t = (key, ...args) => (I18N[lang][key] ?? I18N.en[key] ?? key).replace(/\{(\d)\}/g, (_, i) => args[+i]);
+
+  const fmt = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  const label = lot => lot.type === 'POTATO' ? t('potato') : lot.crop;
+  const rateOf = lot => lot.rate ?? RATES[lot.type];   // older saved lots have no rate
+  const rent = lot => lot.weight * rateOf(lot);
+  const sacks = lot => Math.ceil(lot.weight / KG_PER_SACK);
+  const money = n => t('money', fmt(n));
+
+  // localStorage can be unavailable (private mode etc.) -> fall back to memory
+  let memoryStore = null;
+  function loadLots() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      const data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data.filter(l => l && l.id && RATES[l.type] && l.weight > 0) : [];
+    } catch (e) { return memoryStore || []; }
+  }
+  function saveLots() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(lots)); }
+    catch (e) { memoryStore = lots.slice(); toast(t('saveFail')); }
+  }
+
+  let lots = loadLots();
+  let selectedId = null;
+  let cropType = 'POTATO';
+  let pending = [];          // crops added for the current farmer, not stored yet
+  let toCheckOut = [];       // lots waiting for the confirm dialog
+
+  const usedKg = () => lots.reduce((s, l) => s + l.weight, 0);
+  const nextId = () => {
+    let hi = 100;
+    for (const l of lots) { const m = /^B-(\d+)$/i.exec(l.id); if (m) hi = Math.max(hi, +m[1]); }
+    return 'B-' + (hi + 1);
+  };
+  const nextIds = n => { const first = +nextId().slice(2); return Array.from({ length: n }, (_, i) => 'B-' + (first + i)); };
+
+  function validateFarmer(f) {
+    if (!f.farmer) return t('errFarmer');
+    if (!f.phone) return t('errPhoneEmpty');
+    if (!/^[0-9+\- ]{6,20}$/.test(f.phone)) return t('errPhone');
+    return '';
+  }
+  function validateCrop(f) {
+    if (f.type === 'VEGETABLE' && !f.crop) return t('errCrop');
+    if (!f.weightText) return t('errWeightEmpty');
+    if (!/^\d+(\.\d+)?$/.test(f.weightText)) return t('errWeightNum');
+    if (f.weight <= 0) return t('errWeightPos');
+    if (!/^\d+(\.\d+)?$/.test(f.rateText)) return t('errRate');
+    if (f.rate <= 0) return t('errRatePos');
+    return '';
+  }
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function readForm() {
+    const weightText = $('weight').value.trim();
+    return {
+      type: cropType,
+      crop: $('crop').value.trim(),
+      farmer: $('farmer').value.trim(),
+      phone: $('phone').value.trim(),
+      weightText, weight: parseFloat(weightText),
+      rateText: $('rate').value.trim(), rate: parseFloat($('rate').value)
+    };
+  }
+
+  function fillRate() {
+    $('rate').value = priceFor(cropType, $('crop').value).toFixed(2);
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const w = parseFloat($('weight').value);
+    const r = parseFloat($('rate').value) || 0;
+    $('preview').textContent = w > 0 && r > 0 ? t('preview', Math.ceil(w / KG_PER_SACK), money(w * r)) : '';
+  }
+
+  const pendingLabel = c => c.type === 'POTATO' ? t('potato') : c.crop;
+  function renderPending() {
+    $('pending').innerHTML = pending.map((c, i) => `
+      <li><span>${esc(pendingLabel(c))} · ${esc(t('kg', fmt(c.weight)))} × ${fmt(c.rate)} = ${esc(money(c.weight * c.rate))}</span>
+      <button type="button" data-i="${i}">${esc(t('remove'))}</button></li>`).join('');
+    const kg = pending.reduce((s, c) => s + c.weight, 0), r = pending.reduce((s, c) => s + c.weight * c.rate, 0);
+    $('summary').textContent = pending.length ? t('summary', pending.length, t('kg', fmt(kg)), money(r)) : t('noCrops');
+  }
+  function addCrop() {
+    const f = readForm();
+    const problem = validateCrop(f);
+    $('err').textContent = problem;
+    if (problem) return false;
+    pending.push({ type: f.type, crop: f.type === 'VEGETABLE' ? (findName(f.crop) || f.crop) : '', weight: f.weight, rate: f.rate });
+    $('weight').value = ''; $('crop').value = '';
+    fillRate(); renderPending();
+    (cropType === 'VEGETABLE' ? $('crop') : $('weight')).focus();
+    return true;
+  }
+  $('addCropBtn').addEventListener('click', addCrop);
+  $('weight').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCrop(); } });
+  $('pending').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    pending.splice(+b.dataset.i, 1); renderPending();
+  });
+
+  function render() {
+    const q = $('search').value.trim().toLowerCase();
+    const shown = lots.filter(l => !q ||
+      l.farmer.toLowerCase().includes(q) || l.id.toLowerCase().includes(q) ||
+      l.phone.includes(q) || label(l).toLowerCase().includes(q) ||
+      (l.type === 'POTATO' && (I18N.en.potato.toLowerCase().includes(q) || I18N.bn.potato.includes(q))));
+
+    if (!lots.some(l => l.id === selectedId)) selectedId = null;
+
+    $('rows').innerHTML = shown.length ? shown.map(l => `
+      <tr data-id="${esc(l.id)}" class="${l.id === selectedId ? 'sel' : ''}">
+        <td><b>${esc(l.id)}</b></td><td>${esc(label(l))}</td><td>${esc(l.farmer)}</td><td>${esc(l.phone)}</td>
+        <td class="num">${fmt(l.weight)}</td><td class="num">${sacks(l)}</td><td class="num">${fmt(rateOf(l))}</td><td class="num">${fmt(rent(l))}</td><td>${esc(l.date)}</td>
+      </tr>`).join('')
+      : `<tr><td colspan="9" class="empty">${esc(lots.length ? t('noMatch') : t('emptyTable'))}</td></tr>`;
+
+    $('cards').innerHTML = shown.length ? shown.map(l => `
+      <div class="lot ${l.id === selectedId ? 'sel' : ''}" data-id="${esc(l.id)}">
+        <div class="top"><span>${esc(l.id)} · ${esc(label(l))}</span><span>${fmt(rent(l))} ৳</span></div>
+        <div class="meta">${esc(l.farmer)} · ${esc(l.phone)}</div>
+        <div class="row"><span>${esc(t('kg', fmt(l.weight)))} × ${fmt(rateOf(l))} · ${sacks(l)} ${esc(t('sacksUnit'))}</span><span class="meta">${esc(l.date)}</span></div>
+      </div>`).join('')
+      : `<div class="empty">${esc(lots.length ? t('noMatch') : t('emptyCards'))}</div>`;
+
+    const used = usedKg(), pct = used / CAPACITY_KG * 100;
+    const bar = $('capBar');
+    bar.firstElementChild.style.width = Math.min(100, pct) + '%';
+    bar.classList.toggle('warn', pct >= 75 && pct < 95);
+    bar.classList.toggle('full', pct >= 95);
+    $('capPct').textContent = fmt(pct, 1) + '%';
+    $('capText').textContent = `${fmt(used, 1)} / ${t('kg', fmt(CAPACITY_KG, 0))}`;
+    $('capFree').textContent = t('free', fmt(CAPACITY_KG - used, 1));
+    $('lotCount').textContent = lots.length;
+    $('rentDue').textContent = money(lots.reduce((s, l) => s + rent(l), 0));
+    $('nextId').textContent = nextId();
+  }
+
+  // ---------- language ----------
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.title = lang === 'bn' ? 'হিমাগার - কোল্ড স্টোরেজ ম্যানেজার' : 'Himagar - Cold Storage Manager';
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    $('langBtn').textContent = t('langBtn');
+    $('langBtn').lang = lang === 'bn' ? 'en' : 'bn';
+    $('themeBtn').textContent = document.documentElement.dataset.theme === 'dark' ? t('light') : t('dark');
+    $('err').textContent = '';
+    fillRate();
+    renderPending();
+    render();
+  }
+  $('langBtn').addEventListener('click', () => {
+    lang = lang === 'bn' ? 'en' : 'bn';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyLanguage();
+  });
+
+  // ---------- events ----------
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+    cropType = b.dataset.type;
+    document.querySelectorAll('.seg button').forEach(x => {
+      const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on);
+    });
+    $('crop').disabled = cropType !== 'VEGETABLE';
+    if ($('crop').disabled) $('crop').value = ''; else $('crop').focus();
+    fillRate();
+  }));
+
+  $('weight').addEventListener('input', updatePreview);
+  $('rate').addEventListener('input', updatePreview);
+  $('crop').addEventListener('input', fillRate);
+
+  $('form').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = readForm();
+    let problem = validateFarmer(f);
+    $('err').textContent = problem;
+    if (problem) return;
+    if (f.weightText && !addCrop()) return;           // a crop typed but not added yet
+    if (!pending.length) { $('err').textContent = t('errNoCrops'); return; }
+    const totalKg = pending.reduce((s, c) => s + c.weight, 0), free = CAPACITY_KG - usedKg();
+    if (totalKg > free) { $('err').textContent = t('errSpace', fmt(free), fmt(totalKg)); return; }   // all or nothing
+    const ids = nextIds(pending.length);
+    const added = pending.map((c, i) => ({ id: ids[i], type: c.type, crop: c.crop, farmer: f.farmer, phone: f.phone, weight: c.weight, rate: c.rate, date: today() }));
+    lots.push(...added);
+    saveLots();
+    pending = [];
+    ['farmer', 'phone', 'weight', 'crop'].forEach(id => $(id).value = '');
+    updatePreview(); renderPending(); render();
+    toast(t('storedMany', added.length, f.farmer, ids.join(', ')));
+    $('farmer').focus();
+  });
+
+  function pick(e) {
+    const el = e.target.closest('[data-id]');
+    if (!el) return;
+    selectedId = el.dataset.id === selectedId ? null : el.dataset.id;
+    render();
+  }
+  $('rows').addEventListener('click', pick);
+  $('cards').addEventListener('click', pick);
+  $('search').addEventListener('input', render);
+
+  $('checkoutBtn').addEventListener('click', () => {
+    const lot = lots.find(l => l.id === selectedId);
+    if (!lot) { toast(t('selectFirst')); return; }
+    toCheckOut = [lot];
+    $('confirmText').textContent = t('confirm', lot.id, label(lot), lot.farmer);
+    $('confirmDlg').showModal();
+  });
+  $('checkoutFarmerBtn').addEventListener('click', () => {
+    const lot = lots.find(l => l.id === selectedId);
+    if (!lot) { toast(t('selectFirst')); return; }
+    toCheckOut = lots.filter(l => l.phone === lot.phone);
+    $('confirmText').textContent = t('confirmFarmer', toCheckOut.length, lot.farmer, lot.phone,
+      money(toCheckOut.reduce((s, l) => s + rent(l), 0)));
+    $('confirmDlg').showModal();
+  });
+  $('confirmNo').addEventListener('click', () => $('confirmDlg').close());
+  $('confirmYes').addEventListener('click', () => {
+    $('confirmDlg').close();
+    const gone = toCheckOut.filter(l => lots.includes(l));
+    if (!gone.length) return;
+    lots = lots.filter(l => !gone.includes(l));
+    saveLots();
+    selectedId = null; toCheckOut = [];
+    render();
+    $('receiptText').textContent = receipt(gone);
+    $('receiptDlg').showModal();
+  });
+
+  function receipt(gone) {
+    const line = '-'.repeat(34);
+    const row = (k, v) => lang === 'bn' ? `${t(k)}: ${v}` : `${t(k).padEnd(13)}: ${v}`;
+    const head = ['    ' + t('rHead1'), '      ' + t('rHead2'), line];
+    if (gone.length === 1) {
+      const lot = gone[0];
+      return head.concat([
+        row('rLot', lot.id), row('rFarmer', lot.farmer), row('rPhone', lot.phone),
+        row('rCrop', label(lot)), row('rStored', lot.date), row('rOut', today()), line,
+        row('rWeight', t('kg', fmt(lot.weight))), row('rSacks', sacks(lot)), row('rRate', t('perKg', fmt(rateOf(lot)))), line,
+        row('rTotal', money(rent(lot))), line, '   ' + t('rThanks')
+      ]).join('\n');
+    }
+    const items = gone.flatMap(l => [`${l.id}  ${label(l)}  (${l.date})`,
+      `    ${t('kg', fmt(l.weight))} · ${sacks(l)} ${t('sacksUnit')} · ${t('perKg', fmt(rateOf(l)))} · ${money(rent(l))}`]);
+    return head.concat([row('rFarmer', gone[0].farmer), row('rPhone', gone[0].phone), row('rOut', today()), line,
+      t('rItems') + ':'], items, [line,
+      row('rTotalWeight', t('kg', fmt(gone.reduce((s, l) => s + l.weight, 0)))),
+      row('rTotal', money(gone.reduce((s, l) => s + rent(l), 0))), line, '   ' + t('rThanks')]).join('\n');
+  }
+  $('receiptClose').addEventListener('click', () => $('receiptDlg').close());
+  $('printBtn').addEventListener('click', () => window.print());
+
+  $('exportBtn').addEventListener('click', () => {
+    if (!lots.length) { toast(t('nothingExport')); return; }
+    const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const head = ['colId', 'colCrop', 'colFarmer', 'colPhone', 'colWeight', 'colSacks', 'colRate', 'colRent', 'colDate'].map(k => cell(t(k))).join(',');
+    const csv = [head]
+      .concat(lots.map(l => [l.id, label(l), l.farmer, l.phone, l.weight, sacks(l), rateOf(l), rent(l).toFixed(2), l.date].map(cell).join(',')))
+      .join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `himagar_${today()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------- price list window ----------
+  function priceRow(name, price, fixed) {
+    return `<div class="prow"><input value="${esc(name)}" ${fixed ? 'readonly' : ''} aria-label="${esc(t('colCrop'))}">
+      <input value="${price}" inputmode="decimal" aria-label="${esc(t('colRate'))}">
+      ${fixed ? '<span></span>' : '<button type="button" aria-label="remove">✕</button>'}</div>`;
+  }
+  $('pricesBtn').addEventListener('click', () => {
+    const rest = Object.keys(prices).filter(k => k !== POTATO && k !== OTHER);
+    $('priceRows').innerHTML = priceRow(t('potato'), prices[POTATO], true) + priceRow(t('otherCrops'), prices[OTHER], true)
+      + rest.map(k => priceRow(k, prices[k], false)).join('');
+    $('priceErr').textContent = '';
+    $('pricesDlg').showModal();
+  });
+  $('priceRows').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.parentElement.remove(); });
+  $('priceAdd').addEventListener('click', () => {
+    $('priceRows').insertAdjacentHTML('beforeend', priceRow('', prices[OTHER], false));
+    $('priceRows').lastElementChild.querySelector('input').focus();
+  });
+  $('priceCancel').addEventListener('click', () => $('pricesDlg').close());
+  $('priceSave').addEventListener('click', () => {
+    const next = {};
+    const rows = [...$('priceRows').querySelectorAll('.prow')];
+    for (let i = 0; i < rows.length; i++) {
+      const [nameIn, priceIn] = rows[i].querySelectorAll('input');
+      const name = i === 0 ? POTATO : i === 1 ? OTHER : nameIn.value.trim();
+      if (!name) continue;                                  // empty new row is ignored
+      if (!/^\d+(\.\d+)?$/.test(priceIn.value.trim())) { $('priceErr').textContent = t('errRate'); return; }
+      const price = parseFloat(priceIn.value);
+      if (price <= 0) { $('priceErr').textContent = t('errRatePos'); return; }
+      next[name] = price;
+    }
+    prices = next;
+    try { localStorage.setItem(PRICE_KEY, JSON.stringify(prices)); } catch (e) {}
+    $('pricesDlg').close();
+    fillRate();
+  });
+
+  // ---------- theme ----------
+  function setTheme(th) {
+    document.documentElement.dataset.theme = th;
+    $('themeBtn').textContent = th === 'dark' ? t('light') : t('dark');
+    try { localStorage.setItem(THEME_KEY, th); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  setTheme(saved || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  $('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  // ---------- offline support (works after first visit) ----------
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  applyLanguage();
+})();
+</script>
+</body>
+</html>

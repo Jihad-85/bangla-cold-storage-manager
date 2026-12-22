@@ -1,66 +1,166 @@
-# Bangla Cold Storage Manager
+# 🥔 Himagar — Cold Storage Manager
 
-A beginner-friendly Java 17+ desktop application built with **Java Swing** and **FlatLaf** to manage agricultural harvests (potatoes, onions, carrots, tomatoes, etc.) stored by farmers in a Bangladeshi cold storage facility.
+A Java desktop application for managing farmers' crops in a Bangladeshi cold storage (*himagar*).
+Check crops in, calculate storage rent in BDT, search the inventory, and check lots out with a printed-style receipt.
+Available as a **web app** (phones and computers) and a **Java desktop app**.
 
----
+![Java](https://img.shields.io/badge/Java-17%2B-orange) ![Swing](https://img.shields.io/badge/UI-Java%20Swing-blue) ![Maven](https://img.shields.io/badge/Build-Maven-red) ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-## Download & Install (Windows)
-1. Go to the **Releases** section on the right side of this GitHub repository page.
-2. Download **`BanglaColdStorageManager-1.0.exe`** from the latest release assets.
-3. Run the installer/executable—it includes a built-in Java runtime, so teammates do not need to install Java or Maven separately.
+| Light mode | Dark mode |
+|---|---|
+| ![Light mode](docs/light.png) | ![Dark mode](docs/dark.png) |
 
----
-
-## Features
-- **Farmer Crop Check-In:** Store Potatoes (`6.00 BDT/kg`) or Other Sensitive Crops (`7.50 BDT/kg`) with automatic Batch ID generation (`B-101`, `B-102`, ...), input validation, and capacity enforcement (`10,000 kg` default).
-- **Live Inventory Table & Search:** Instantly filter stored batches by **Farmer Name** or **Batch ID**, view estimated `~50 kg` sacks (*bosta*), and see calculated rent in BDT.
-- **Check-Out & Receipt:** Remove a selected batch and generate a formatted **Check-Out Receipt** dialog showing weight, sacks, rate, and total rent due.
-- **Automatic CSV Persistence:** All stored batches are automatically saved to `cold_storage_data.csv` inside `<user.home>\BanglaColdStorageManager\` after every check-in or check-out and reloaded on startup.
-- **Light & Dark Mode:** Switch seamlessly between `FlatLightLaf` and `FlatDarkLaf` from the header toggle button.
+![Bangla](docs/bangla.png)
 
 ---
 
-## Prerequisites
-- **Java JDK 17 or newer** (includes `jpackage` for building the Windows `.exe`)
-- **Apache Maven 3.8+** (automatically downloads FlatLaf and JUnit)
-
----
-
-## 1. How to Run the App
-From the project root directory, run:
+## ▶️ Run it (one command)
 
 ```bash
-mvn compile exec:java
+cd ~/Downloads/himagar-cold-storage-manager
+./run.sh
 ```
 
-To run the unit tests:
-
-```bash
-mvn test
-```
+In VS Code you can also press **Cmd + Shift + B** (Windows: **Ctrl + Shift + B**). On Windows, double-click **`run.bat`**. Needs JDK 17+.
 
 ---
 
-## 2. How to Build the Windows `.exe`
-Run the PowerShell packaging script from the project root:
+## 🌐 Use it online (no install)
+
+**👉 [Open Himagar in your browser](https://kashab04.github.io/himagar-cold-storage-manager/)**
+
+Works on **Android, iPhone, Windows, macOS and Linux** in any modern browser.
+To use it like an app, add it to your home screen:
+- **Android (Chrome):** menu ⋮ → **Add to Home screen** / **Install app**
+- **iPhone (Safari):** Share → **Add to Home Screen**
+
+Data is saved in your own browser. Use **⬇ CSV** to download a copy.
+
+---
+
+## ⬇️ Desktop app (Java)
+
+1. Install **Java 17 or newer** (free: [adoptium.net](https://adoptium.net)).
+2. Download **[`HimagarManager.jar`](https://github.com/kashab04/himagar-cold-storage-manager/raw/main/download/HimagarManager.jar)** (22 KB).
+3. Double-click the file to open the app.
+   - On macOS, if it is blocked the first time: right-click the file → **Open** → **Open**.
+   - Or run it from a terminal: `java -jar HimagarManager.jar`
+
+---
+
+## ✨ Features
+
+| Feature | Details |
+|---|---|
+| Crop check-in | Rent per kg comes from the price list (default: potato **6.00 BDT/kg**, other crops **7.50 BDT/kg**) |
+| Price list | Set a different price for every crop and add new crops; the rate can also be changed for a single lot. Each lot keeps the rate it was stored at |
+| Many crops at once | Enter the farmer once, add as many crops as needed, and store them together; each crop gets its own lot ID |
+| Farmer check-out | Give back all of one farmer's lots together, with one combined receipt and totals |
+| Auto Lot ID | `B-101`, `B-102`, `B-103` … generated automatically |
+| Input validation | Rejects empty names, invalid phone numbers and zero/negative weight |
+| Capacity limit | 10,000 kg facility, with a live progress bar of space used |
+| Live search | Filter by farmer name, lot ID, phone or crop while typing |
+| Check-out receipt | Weight, sacks (~50 kg *bosta*), rate and total rent; save as `.txt` or print |
+| Sorting & reports | Sort by lot ID, highest rent or farmer name; per-crop weight and rent report |
+| Summary dashboard | Lots stored, space used, free space and total rent at a glance |
+| Auto save | Every change is saved to a CSV file and reloaded on the next start |
+| Light / Dark mode | Switch theme with one click |
+| English / বাংলা | Switch the whole app between English and Bangla with one click; the choice is remembered |
+
+---
+
+## 🛠️ Build from Source
+
+Requires **JDK 17+** and **Maven 3.8+**.
+
+```bash
+git clone https://github.com/kashab04/himagar-cold-storage-manager.git
+cd himagar-cold-storage-manager
+
+mvn compile exec:java     # run the app
+mvn test                  # run unit tests
+mvn package               # build target/HimagarManager.jar
+```
+
+Windows `.exe` (PowerShell, uses `jpackage`):
 
 ```powershell
-.\build-exe.ps1
+.\build-exe.ps1           # output: dist\HimagarManager\HimagarManager.exe
 ```
 
-This compiles the project, packages a runnable Fat JAR via `maven-shade-plugin`, and runs `jpackage --type app-image` to produce a standalone Windows application inside:
+Data is stored at `~/HimagarManager/himagar_data.csv`, and the price list at `~/HimagarManager/himagar_prices.txt`.
 
-```text
-dist\BanglaColdStorageManager\BanglaColdStorageManager.exe
+---
+
+## 📁 Project Structure
+
+```
+src/main/java/com/himagar/
+├── model/
+│   ├── Billable.java              interface: anything that has rent
+│   ├── StoredCrop.java            abstract base class for every crop lot
+│   ├── CropEntry.java             record: one crop before it gets a lot ID (factory method)
+│   ├── PotatoLot.java             potato lot (6.00 BDT/kg)
+│   └── VegetableLot.java          other crop lot (7.50 BDT/kg)
+├── exception/
+│   ├── StorageException.java      checked base exception
+│   ├── CapacityExceededException.java
+│   ├── DuplicateLotException.java
+│   └── LotNotFoundException.java
+├── repository/
+│   ├── Repository.java            generic storage interface Repository<T>
+│   └── CsvRepository.java         CSV file implementation
+├── service/
+│   ├── StorageFacility.java       check-in, check-out, search, sort, reports
+│   └── PriceList.java             crop -> price per kg, saved in a text file
+├── i18n/
+│   └── Messages.java              English / Bangla text (ResourceBundle)
+└── ui/
+    ├── HimagarApp.java            main window, table model, main()
+    ├── ReceiptDialog.java         receipt window (save as .txt / print)
+    ├── PriceListDialog.java       window to edit the price list
+    ├── Format.java                numbers, money and crop names for the screen
+    └── ThemeManager.java          light / dark theme
+src/main/resources/com/himagar/i18n/
+├── messages.properties            English words
+└── messages_bn.properties         Bangla words
+src/test/java/com/himagar/
+└── StorageFacilityTest.java       JUnit 5 tests
+docs/
+├── index.html                     web app (HTML + CSS + JavaScript)
+├── manifest.webmanifest           lets phones install it like an app
+└── sw.js                          works offline after the first visit
 ```
 
 ---
 
-## 3. OOP Lab Defense Guide (4 Pillars Breakdown)
+## 🧱 OOP & Java Concepts Used
 
-| OOP Pillar | Where It Is Implemented | How to Explain It |
-|---|---|---|
-| **Encapsulation** | `CropBatch` (`batchId`, `farmerName`, `phone`, `weightKg`, `checkInDate`), `VegetableBatch` (`cropName`), `ColdStorageManager` (`storedBatches`, `currentWeightKg`) | Fields are declared `private` so outside classes cannot modify them directly or set invalid states (like negative weight). Access is controlled through constructors with validation and public getters (`getWeightKg()`, `getStoredBatches()` returning a copy). |
-| **Abstraction** | `CropBatch` (`public abstract class CropBatch`) | `CropBatch` defines the general concept of a stored harvest without committing to a single pricing rule. It declares `public abstract String getCropType()` and `public abstract double calculateRent()`, forcing every concrete crop subclass to provide its own implementation. |
-| **Inheritance** | `PotatoBatch extends CropBatch` and `VegetableBatch extends CropBatch` | Both subclasses reuse the common fields, validation logic, getters, `getEstimatedSacks()`, and base `toCsvRow()` implementation from `CropBatch` via `super(...)` and `super.toCsvRow()`, avoiding duplicated code. |
-| **Polymorphism** | `PotatoBatch` & `VegetableBatch` overriding `getCropType()`, `calculateRent()`, and `toCsvRow()`, used in `ColdStorageManager` & `ColdStorageGUI` | `ColdStorageManager` holds one `ArrayList<CropBatch>` containing both `PotatoBatch` and `VegetableBatch` objects. Calling `batch.calculateRent()` or `batch.getCropType()` at runtime automatically invokes the subclass-specific rate (`6.00 BDT/kg` for potatoes vs `7.50 BDT/kg` for vegetables). |
+| Concept | Where |
+|---|---|
+| **Encapsulation** | `private final` fields + getters in `StoredCrop`; validation in the constructor; `getAllLots()` returns a read-only copy |
+| **Abstraction** | abstract class `StoredCrop` (abstract `rentPerKg()`, `cropLabel()`, `typeCode()`); interfaces `Billable` and `Repository<T>` |
+| **Inheritance** | `PotatoLot` and `VegetableLot` extend `StoredCrop`; custom exceptions extend `StorageException`; `ReceiptDialog` extends `JDialog` |
+| **Runtime polymorphism** | `defaultRatePerKg()`, `cropLabel()`, `typeCode()` and `describe()` answer differently for `PotatoLot` and `VegetableLot`; one `List<StoredCrop>` holds both types |
+| **Compile-time polymorphism** | overloaded constructors (`PotatoLot`, `StorageFacility`) and methods (`checkOut(String)` / `checkOut(StoredCrop)`, `search(...)`) |
+| **Interfaces & default methods** | `Billable.getFormattedRent()` |
+| **Overriding `Object` methods** | `equals()`, `hashCode()`, `toString()` in `StoredCrop` |
+| **`this` / `super`** | constructor chaining with `this(...)`, `super(...)`, `super.describe()` |
+| **`static` / `final`** | constants (`RATE`, `KG_PER_SACK`), static counter `getObjectsCreated()` |
+| **Exception handling** | custom checked exceptions, exception chaining, try-with-resources, checked vs unchecked |
+| **Generics** | `Repository<T>`, `LoadResult<T>` |
+| **Collections & sorting** | `ArrayList`, `TreeMap`, `Comparable` (natural order), `Comparator` lambdas |
+| **Streams & lambdas** | `search()`, `getRentByCrop()` (`groupingBy`), `getUsedKg()` |
+| **File I/O** | `CsvRepository` (BufferedReader/Writer), receipt saved as `.txt` |
+| **GUI & events** | Swing, lambdas, anonymous `DocumentListener`, nested `LotTableModel extends AbstractTableModel` |
+| **Internationalization (i18n)** | `Messages` loads `messages.properties` or `messages_bn.properties` with `ResourceBundle` + `Locale`; the choice is saved with `java.util.prefs.Preferences` |
+| **Records & factory method** | `CropEntry` is a Java `record` with a compact constructor; `toLot()` builds a `PotatoLot` or `VegetableLot` |
+| **All-or-nothing updates** | `checkIn(List)` and `checkOut(List)` check every lot first and undo everything if saving fails |
+| **Composition / loose coupling** | `StorageFacility` *has-a* `Repository<StoredCrop>`, injected through the constructor |
+
+---
+
+## 👤 Author
+
+**Kashab Saha** — CSE, Daffodil International University
+GitHub: [@kashab04](https://github.com/kashab04)
