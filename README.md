@@ -17,7 +17,7 @@ Available as a **web app** (phones and computers) and a **Java desktop app**.
 ## ▶️ Run it (one command)
 
 ```bash
-cd ~/Downloads/himagar-cold-storage-manager
+cd ~/Downloads/bangla-cold-storage-manager
 ./run.sh
 ```
 
@@ -27,7 +27,7 @@ In VS Code you can also press **Cmd + Shift + B** (Windows: **Ctrl + Shift + B**
 
 ## 🌐 Use it online (no install)
 
-**👉 [Open Himagar in your browser](https://kashab04.github.io/himagar-cold-storage-manager/)**
+**👉 [Open Himagar in your browser](https://jihad-85.github.io/bangla-cold-storage-manager/)**
 
 Works on **Android, iPhone, Windows, macOS and Linux** in any modern browser.
 To use it like an app, add it to your home screen:
@@ -38,13 +38,16 @@ Data is saved in your own browser. Use **⬇ CSV** to download a copy.
 
 ---
 
-## ⬇️ Desktop app (Java)
+## ⬇️ Desktop App (Download & Install)
 
+### Windows Installer (Recommended — No Java needed)
+1. Go to **[GitHub Releases](https://github.com/Jihad-85/bangla-cold-storage-manager/releases/latest)**.
+2. Download **`HimagarManager-1.0.exe`** and run the installer.
+3. It includes a built-in Java runtime, Start Menu entry, and Desktop shortcut.
+
+### Build / Run as a JAR (Windows / macOS / Linux)
 1. Install **Java 17 or newer** (free: [adoptium.net](https://adoptium.net)).
-2. Download **[`HimagarManager.jar`](https://github.com/kashab04/himagar-cold-storage-manager/raw/main/download/HimagarManager.jar)** (22 KB).
-3. Double-click the file to open the app.
-   - On macOS, if it is blocked the first time: right-click the file → **Open** → **Open**.
-   - Or run it from a terminal: `java -jar HimagarManager.jar`
+2. Build `target/HimagarManager.jar` with `mvn package`, then double-click it or run: `java -jar target/HimagarManager.jar`.
 
 ---
 
@@ -74,8 +77,8 @@ Data is saved in your own browser. Use **⬇ CSV** to download a copy.
 Requires **JDK 17+** and **Maven 3.8+**.
 
 ```bash
-git clone https://github.com/kashab04/himagar-cold-storage-manager.git
-cd himagar-cold-storage-manager
+git clone https://github.com/Jihad-85/bangla-cold-storage-manager.git
+cd bangla-cold-storage-manager
 
 mvn compile exec:java     # run the app
 mvn test                  # run unit tests
@@ -85,7 +88,7 @@ mvn package               # build target/HimagarManager.jar
 Windows `.exe` (PowerShell, uses `jpackage`):
 
 ```powershell
-.\build-exe.ps1           # output: dist\HimagarManager\HimagarManager.exe
+.\build-exe.ps1           # output: dist\HimagarManager-1.0.exe (or app-image if WiX is missing)
 ```
 
 Data is stored at `~/HimagarManager/himagar_data.csv`, and the price list at `~/HimagarManager/himagar_prices.txt`.
@@ -162,5 +165,5 @@ docs/
 
 ## 👥 Authors
 
-1. **Jihadul Islam** — GitHub: [@Jihad-85](https://github.com/Jihad-85)
+1. **Jihadul Islam** — CSE, Daffodil International University · GitHub: [@Jihad-85](https://github.com/Jihad-85)
 2. **Kashab Saha** — CSE, Daffodil International University · GitHub: [@kashab04](https://github.com/kashab04)
