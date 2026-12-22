@@ -160,7 +160,7 @@ docs/
 
 ---
 
-## 👤 Author
+## 👥 Authors
 
-**Kashab Saha** — CSE, Daffodil International University
-GitHub: [@kashab04](https://github.com/kashab04)
+1. **Jihadul Islam** — GitHub: [@Jihad-85](https://github.com/Jihad-85)
+2. **Kashab Saha** — CSE, Daffodil International University · GitHub: [@kashab04](https://github.com/kashab04)
